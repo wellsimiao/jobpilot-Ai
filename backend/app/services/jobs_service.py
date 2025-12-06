@@ -1,23 +1,47 @@
-from fastapi import Depends
 from app.repositories.jobs_repository import JobRepository
-from app.schemas.jobs import JobCreate, JobUpdate
+
 
 class JobService:
 
-    def __init__(self, repo: JobRepository = Depends()):
-        self.repo = repo
+    @staticmethod
+    async def create(data):
+        job_dict = data.model_dump()
+        return await JobRepository.create_job(job_dict)
 
-    def create_job(self, payload: JobCreate):
-        return self.repo.create(payload)
+    @staticmethod
+    async def get(job_id: str):
+        return await JobRepository.get_job(job_id)
 
-    def list_jobs(self):
-        return self.repo.list_all()
+    @staticmethod
+    async def update(job_id: str, data):
+        updates = {k: v for k, v in data.model_dump().items() if v is not None}
+        return await JobRepository.update_job(job_id, updates)
 
-    def get_job(self, job_id: int):
-        return self.repo.get(job_id)
+    @staticmethod
+    async def delete(job_id: str):
+        return await JobRepository.delete_job(job_id)
 
-    def update_job(self, job_id: int, payload: JobUpdate):
-        return self.repo.update(job_id, payload)
+    @staticmethod
+    async def list(
+        company: str = None,
+        title: str = None,
+        location: str = None,
+        skip: int = 0,
+        limit: int = 10
+    ):
+        filters = {}
 
-    def delete_job(self, job_id: int):
-        self.repo.delete(job_id)
+        if company:
+            filters["company"] = {"$regex": company, "$options": "i"}
+
+        if title:
+            filters["title"] = {"$regex": title, "$options": "i"}
+
+        if location:
+            filters["location"] = {"$regex": location, "$options": "i"}
+
+        jobs = await JobRepository.list_jobs(filters, skip, limit)
+        total = await JobRepository.count_jobs(filters)
+
+        return {"total": total, "items": jobs}
+

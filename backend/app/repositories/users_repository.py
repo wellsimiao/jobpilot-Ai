@@ -1,41 +1,17 @@
-from sqlalchemy.orm import Session
-from fastapi import Depends
-from app.core.database import get_db
-from app.models.users import User
-from app.schemas.users import UserCreate, UserUpdate
+from app.core.database import get_mongo_db
 
 class UserRepository:
 
-    def __init__(self, db: Session = Depends(get_db)):
-        self.db = db
+    def __init__(self):
+        self.db = get_mongo_db().users  # coleção 'users'
 
-    def create(self, payload: UserCreate):
-        new = User(name=payload.name, email=payload.email, password=payload.password)
-        self.db.add(new)
-        self.db.commit()
-        self.db.refresh(new)
-        return new
+    async def create_user(self, user_data: dict):
+        result = await self.db.insert_one(user_data)
+        return str(result.inserted_id)
 
-    def list_all(self):
-        return self.db.query(User).all()
+    async def find_by_email(self, email: str):
+        return await self.db.find_one({"email": email})
 
-    def get(self, id: int):
-        return self.db.query(User).filter_by(id=id).first()
-
-    def get_by_email(self, email: str):
-        return self.db.query(User).filter_by(email=email).first()
-
-    def update(self, id: int, payload: UserUpdate):
-        user = self.get(id)
-        if payload.name:
-            user.name = payload.name
-        if payload.email:
-            user.email = payload.email
-        self.db.commit()
-        self.db.refresh(user)
-        return user
-
-    def delete(self, id: int):
-        user = self.get(id)
-        self.db.delete(user)
-        self.db.commit()
+    async def find_by_id(self, user_id: str):
+        from bson import ObjectId
+        return await self.db.find_one({"_id": ObjectId(user_id)})

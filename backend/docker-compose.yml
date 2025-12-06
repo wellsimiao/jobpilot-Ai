@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  backend:
+    container_name: jobpilot_backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      DATABASE_URL: mongodb://jobpilot_user:SenhaForte123@mongodb:27017/jobpilot_db
+      JWT_SECRET: MinhaPalavraSecretaMuitoForte!2025
+      JWT_ALGORITHM: HS256
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+    volumes:
+      - ./backend/app:/app/app
+
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: jobpilot_user
+      MONGO_INITDB_ROOT_PASSWORD: SenhaForte123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+volumes:
+  mongodb_data:
+
