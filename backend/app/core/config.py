@@ -1,7 +1,8 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
-    MONGO_URI: str
+    MONGO_URI: str = "mongodb://localhost:27017"
+    MONGO_DB_NAME: str = "jobpilot"
     JWT_SECRET: str
     JWT_ALGORITHM: str
 
